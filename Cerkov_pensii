@@ -1,0 +1,321 @@
+from flask import Flask, render_template, request, flash, redirect, url_for
+from datetime import datetime
+
+app = Flask(__name__)
+app.secret_key = "church_secret_key_2024"
+
+# Данные для сайта
+CHURCH_INFO = {
+    "name": "Храм Святого Николая",
+    "full_name": "Приходской храм Святителя Николая Чудотворца",
+    "address": "ул. Церковная, 15, г. Москва",
+    "phone": "+7 (495) 123-45-67",
+    "email": "info@nikola-church.ru",
+    "rector": "протоиерей Александр Иванов",
+}
+
+SERVICES = [
+    {"day": "Воскресенье", "time": "09:00", "name": "Божественная Литургия"},
+    {"day": "Воскресенье", "time": "17:00", "name": "Вечернее богослужение"},
+    {"day": "Суббота", "time": "17:00", "name": "Всенощное бдение"},
+    {"day": "Среда", "time": "18:00", "name": "Акафист Святителю Николаю"},
+    {"day": "Пятница", "time": "18:00", "name": "Вечерня с акафистом"},
+]
+
+EVENTS = [
+    {
+        "title": "Рождественский концерт",
+        "date": "2026-01-07",
+        "time": "15:00",
+        "description": "Праздничный концерт детского и взрослого хора прихода. Приглашаем всех!",
+    },
+    {
+        "title": "Крещенский водосвятный молебен",
+        "date": "2026-01-19",
+        "time": "11:00",
+        "description": "Великое освящение воды. Приходите с ёмкостями для святой воды.",
+    },
+    {
+        "title": "Воскресная школа",
+        "date": "Каждое воскресенье",
+        "time": "11:30",
+        "description": "Занятия для детей от 5 до 14 лет. Изучение Священного Писания, история Церкви, творчество.",
+    },
+]
+
+NEWS = [
+    {
+        "title": "Начало подготовки к Рождеству",
+        "date": "2026-12-15",
+        "text": "Дорогие братья и сестры! Начинается подготовка к празднику Рождества Христова. Приглашаем всех на исповедь и участие в богослужениях.",
+    },
+    {
+        "title": "Сбор помощи нуждающимся",
+        "date": "2026-12-10",
+        "text": "Продолжается сбор вещей и продуктов для малоимущих семей прихода. Приносить можно в церковную лавку.",
+    },
+]
+
+@app.route("/")
+def index():
+    return render_template(
+        "index.html",
+        church=CHURCH_INFO,
+        services=SERVICES[:3],
+        events=EVENTS[:2],
+        news=NEWS[:2],
+        year=datetime.now().year,
+    )
+
+@app.route("/about")
+def about():
+    return render_template("about.html", church=CHURCH_INFO, year=datetime.now().year)
+
+@app.route("/schedule")
+def schedule():
+    return render_template(
+        "schedule.html", church=CHURCH_INFO, services=SERVICES, year=datetime.now().year
+    )
+
+@app.route("/events")
+def events():
+    return render_template(
+        "events.html", church=CHURCH_INFO, events=EVENTS, year=datetime.now().year
+    )
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        message = request.form.get("message", "").strip()
+        if name and email and message:
+            flash("Спасибо! Ваше сообщение отправлено. Мы свяжемся с вами в ближайшее время.", "success")
+            return redirect(url_for("contact"))
+        else:
+            flash("Пожалуйста, заполните все поля.", "error")
+    return render_template("contact.html", church=CHURCH_INFO, year=datetime.now().year)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)
+
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ church.name }}{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}">
+                <i class="bi bi-cross me-2"></i>
+                <span>{{ church.name }}</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navMenu">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">Главная</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'about' %}active{% endif %}" href="{{ url_for('about') }}">О храме</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'schedule' %}active{% endif %}" href="{{ url_for('schedule') }}">Расписание</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'events' %}active{% endif %}" href="{{ url_for('events') }}">События</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'contact' %}active{% endif %}" href="{{ url_for('contact') }}">Контакты</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container mt-3">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer mt-auto">
+        <div class="container">
+            <div class="row py-5">
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h5 class="footer-title"><i class="bi bi-cross me-2"></i>{{ church.name }}</h5>
+                    <p class="mb-1">{{ church.full_name }}</p>
+                    <p class="text-muted small">Настоятель: {{ church.rector }}</p>
+                </div>
+                <div class="col-md-4 mb-4 mb-md-0">
+                    <h5 class="footer-title">Контакты</h5>
+                    <p class="mb-1"><i class="bi bi-geo-alt me-2"></i>{{ church.address }}</p>
+                    <p class="mb-1"><i class="bi bi-telephone me-2"></i>{{ church.phone }}</p>
+                    <p class="mb-1"><i class="bi bi-envelope me-2"></i>{{ church.email }}</p>
+                </div>
+                <div class="col-md-4">
+                    <h5 class="footer-title">Богослужения</h5>
+                    <p class="mb-1">Воскресенье: 09:00 — Литургия</p>
+                    <p class="mb-1">Суббота: 17:00 — Всенощное бдение</p>
+                    <a href="{{ url_for('schedule') }}"
+
+
+="btn btn-outline-light btn-sm mt-2">Полное расписание</a>
+                </div>
+            </div>
+            <div class="border-top border-secondary py-3 text-center">
+                <p class="mb-0 small text-muted">&copy; {{ year }} {{ church.name }}. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> class
+
+
+{% extends "base.html" %}
+{% block title %}Главная — {{ church.name }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content text-center text-white">
+        <h1 class="display-4 fw-bold mb-3">Добро пожаловать</h1>
+        <p class="lead mb-4">{{ church.full_name }}</p>
+        <p class="mb-4 opacity-75">«Приидите ко Мне все труждающиеся и обремененные, и Я успокою вас»</p>
+        <div class="d-flex gap-3 justify-content-center flex-wrap">
+            <a href="{{ url_for('schedule') }}" class="btn btn-gold btn-lg">Расписание богослужений</a>
+            <a href="{{ url_for('contact') }}" class="btn btn-outline-light btn-lg">Связаться с нами</a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="info-card">
+                    <i class="bi bi-clock-history display-5 text-gold mb-3"></i>
+                    <h4>Богослужения</h4>
+                    <p class="text-muted">Каждое воскресенье в 9:00 совершается Божественная Литургия</p>
+                    <a href="{{ url_for('schedule') }}" class="stretched-link">Подробнее</a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="info-card">
+                    <i class="bi bi-people display-5 text-gold mb-3"></i>
+                    <h4>Община</h4>
+                    <p class="text-muted">Присоединяйтесь к нашей приходской семье. Воскресная школа, хор, помощь ближним</p>
+                    <a href="{{ url_for('about') }}" class="stretched-link">О храме</a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="info-card">
+                    <i class="bi bi-calendar-event display-5 text-gold mb-3"></i>
+                    <h4>События</h4>
+                    <p class="text-muted">Праздники, концерты, паломнические поездки и другие мероприятия</p>
+                    <a href="{{ url_for('events') }}" class="stretched-link">Смотреть</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h2 class="section-title">Ближайшие богослужения</h2>
+                <div class="service-list">
+                    {% for s in services %}
+                    <div class="service-item d-flex align-items-center">
+                        <div class="service-day">
+                            <span class="day">{{ s.day }}</span>
+                            <span class="time">{{ s.time }}</span>
+                        </div>
+                        <div class="service-name">{{ s.name }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <a href="{{ url_for('schedule') }}" class="btn btn-gold mt-3">Полное расписание</a>
+            </div>
+            <div class="col-lg-6">
+                <div class="quote-card">
+                    <i class="bi bi-quote display-4 text-gold opacity-50"></i>
+                    <blockquote class="blockquote">
+                        <p>«Церковь есть не стена и крыша, но вера и жизнь.»</p>
+                        <footer class="blockquote-footer mt-2">Святитель Иоанн Златоуст</footer>
+                    </blockquote>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="section-title text-center mb-5">Новости и события</h2>
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <h4 class="mb-3"><i class="bi bi-newspaper me-2 text-gold"></i>Новости</h4>
+                {% for n in news %}
+                <div class="news-card mb-3">
+                    <div class="news-date">{{ n.date }}</div>
+                    <h5>{{ n.title }}</h5>
+                    <p class="mb
+
+
+text-muted">{{ n.text }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="col-lg-6">
+                <h4 class="mb-3"><i class="bi bi-calendar3 me-2 text-gold"></i>Предстоящие события</h4>
+                {% for e in events %}
+                <div class="event-card mb-3">
+                    <div class="d-flex">
+                        <div class="event-date-badge">
+                            <span class="event-date">{{ e.date }}</span>
+                            <span class="event-time">{{ e.time }}</span>
+                        </div>
+                        <div>
+                            <h5>{{ e.title }}</h5>
+                            <p class="mb-0 text-muted small">{{ e.description }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                <a href="{{ url_for('events') }}" class="btn btn-outline-dark btn-sm">Все события</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="cta-section py-5">
+    <div class="container text-center text-white">
+        <h2 class="mb-3">Приходите в храм</h2>
+        <p class="lead mb-4 opacity-90">Двери нашего храма открыты для всех. Приходите помолиться, получить духовную поддержку и стать частью нашей общины.</p>
+        <a href="{{ url_for('contact') }}" class="btn btn-gold btn-lg">Как нас найти</a>
+    </div>
+</section>
+{% endblock %}-0
